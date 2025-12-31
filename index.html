@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Clarity</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 0.3;
+            }
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        .animate-fadeIn {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .animate-slideUp {
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.3;
+        }
+
+        .orb-1 {
+            width: 400px;
+            height: 400px;
+            background: linear-gradient(135deg, #06b6d4 0%, #6366f1 100%);
+            top: -100px;
+            left: -100px;
+            animation: pulse 8s ease-in-out infinite;
+        }
+
+        .orb-2 {
+            width: 500px;
+            height: 500px;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            bottom: -150px;
+            right: -150px;
+            animation: pulse 10s ease-in-out infinite 2s;
+        }
+
+        .orb-3 {
+            width: 350px;
+            height: 350px;
+            background: linear-gradient(135deg, #14b8a6 0%, #06b6d4 100%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: pulse 12s ease-in-out infinite 4s;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+        const {
+            Lightbulb,
+            MessageCircle,
+            Target,
+            ListTodo,
+            ArrowRight,
+            ArrowLeft,
+            Plus,
+            Check,
+            Trash2,
+            ChevronDown,
+            ChevronUp
+        } = lucide;
+
+        const QUESTIONS = [
+            {
+                id: 0,
+                main: "What specific pain point or frustration are your users experiencing right now?",
+                followUp: "Try to describe a concrete moment when someone feels this pain."
+            },
+            {
+                id: 1,
+                main: "How are people solving this problem today without your tool?",
+                followUp: "What workarounds, tools, or manual processes do they currently use?"
+            },
+            {
+                id: 2,
+                main: "Why does this solution need AI specifically?",
+                followUp: "Could this be solved with simple automation, rules, or templates instead?"
+            },
+            {
+                id: 3,
+                main: "What's the simplest possible version of this that would still provide value?",
+                followUp: "What could you remove and still solve the core problem?"
+            },
+            {
+                id: 4,
+                main: "How would you know if this tool is actually successful?",
+                followUp: "What would change in your users' behavior or workflow?"
+            },
+            {
+                id: 5,
+                main: "Why aren't existing tools like GitHub Copilot, ChatGPT, or Claude already solving this?",
+                followUp: "What's the gap they're missing?"
+            }
+        ];
+
+        const STAGES = [
+            { id: 'input', name: 'Idea Input', icon: Lightbulb },
+            { id: 'exploration', name: 'Guided Exploration', icon: MessageCircle },
+            { id: 'core', name: 'Core Problem', icon: Target },
+            { id: 'organize', name: 'Task Organization', icon: ListTodo }
+        ];
+
+        function Icon({ component: Component, className = "", ...props }) {
+            return <Component className={className} {...props} />;
+        }
+
+        function ProjectClarity() {
+            const [currentStage, setCurrentStage] = useState('input');
+            const [projectIdea, setProjectIdea] = useState('');
+            const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+            const [responses, setResponses] = useState({});
+            const [currentAnswer, setCurrentAnswer] = useState('');
+            const [coreProblem, setCoreProblem] = useState('');
+            const [todos, setTodos] = useState([]);
+            const [newTodoText, setNewTodoText] = useState('');
+            const [showCompleted, setShowCompleted] = useState(true);
+
+            const currentStageIndex = STAGES.findIndex(s => s.id === currentStage);
+
+            const handleStartExploration = () => {
+                if (projectIdea.trim()) {
+                    setCurrentStage('exploration');
+                }
+            };
+
+            const handleNextQuestion = () => {
+                if (currentAnswer.trim()) {
+                    setResponses({ ...responses, [currentQuestionIndex]: currentAnswer });
+                    setCurrentAnswer('');
+
+                    if (currentQuestionIndex < QUESTIONS.length - 1) {
+                        setCurrentQuestionIndex(currentQuestionIndex + 1);
+                    } else {
+                        setCurrentStage('core');
+                    }
+                }
+            };
+
+            const handlePreviousQuestion = () => {
+                if (currentQuestionIndex > 0) {
+                    setCurrentAnswer(responses[currentQuestionIndex] || '');
+                    setCurrentQuestionIndex(currentQuestionIndex - 1);
+                    setCurrentAnswer(responses[currentQuestionIndex - 1] || '');
+                }
+            };
+
+            const handleBackToExploration = () => {
+                setCurrentStage('exploration');
+                setCurrentQuestionIndex(QUESTIONS.length - 1);
+                setCurrentAnswer(responses[QUESTIONS.length - 1] || '');
+            };
+
+            const handleDefineCore = () => {
+                if (coreProblem.trim()) {
+                    setCurrentStage('organize');
+                }
+            };
+
+            const addTodo = () => {
+                if (newTodoText.trim()) {
+                    setTodos([...todos, {
+                        id: Date.now(),
+                        text: newTodoText.trim(),
+                        completed: false
+                    }]);
+                    setNewTodoText('');
+                }
+            };
+
+            const toggleTodo = (id) => {
+                setTodos(todos.map(todo =>
+                    todo.id === id ? { ...todo, completed: !todo.completed } : todo
+                ));
+            };
+
+            const deleteTodo = (id) => {
+                setTodos(todos.filter(todo => todo.id !== id));
+            };
+
+            const activeTodos = todos.filter(t => !t.completed);
+            const completedTodos = todos.filter(t => t.completed);
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950 relative overflow-hidden">
+                    {/* Animated background orbs */}
+                    <div className="orb orb-1"></div>
+                    <div className="orb orb-2"></div>
+                    <div className="orb orb-3"></div>
+
+                    <div className="relative z-10 min-h-screen p-8">
+                        <div className="max-w-4xl mx-auto">
+                            {/* Header */}
+                            <div className="text-center mb-12 animate-fadeIn">
+                                <h1 className="text-5xl font-light text-white mb-3 tracking-tight">
+                                    Project Clarity
+                                </h1>
+                                <p className="text-slate-400 font-light text-lg">
+                                    Discover the core problem through structured self-reflection
+                                </p>
+                            </div>
+
+                            {/* Stage Indicators */}
+                            <div className="flex justify-center items-center gap-4 mb-12 animate-slideUp">
+                                {STAGES.map((stage, index) => {
+                                    const isActive = stage.id === currentStage;
+                                    const isCompleted = index < currentStageIndex;
+                                    const StageIcon = stage.icon;
+
+                                    return (
+                                        <React.Fragment key={stage.id}>
+                                            <div className={`flex flex-col items-center transition-all duration-300 ${
+                                                isActive ? 'scale-110' : 'scale-100'
+                                            }`}>
+                                                <div className={`
+                                                    w-14 h-14 rounded-full flex items-center justify-center mb-2
+                                                    transition-all duration-300
+                                                    ${isActive
+                                                        ? 'bg-gradient-to-br from-cyan-500 to-indigo-500 shadow-lg shadow-cyan-500/50'
+                                                        : isCompleted
+                                                            ? 'bg-slate-900/50 border-2 border-cyan-500 backdrop-blur-xl'
+                                                            : 'bg-slate-900/50 border border-slate-800 backdrop-blur-xl'
+                                                    }
+                                                `}>
+                                                    <Icon
+                                                        component={StageIcon}
+                                                        className={`${
+                                                            isActive || isCompleted ? 'text-white' : 'text-slate-500'
+                                                        }`}
+                                                        size={24}
+                                                    />
+                                                </div>
+                                                <span className={`text-xs font-light ${
+                                                    isActive ? 'text-white' : 'text-slate-500'
+                                                }`}>
+                                                    {stage.name}
+                                                </span>
+                                            </div>
+                                            {index < STAGES.length - 1 && (
+                                                <div className={`h-px w-16 transition-all duration-300 ${
+                                                    index < currentStageIndex
+                                                        ? 'bg-cyan-500'
+                                                        : 'bg-slate-800'
+                                                }`}></div>
+                                            )}
+                                        </React.Fragment>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Stage: Input */}
+                            {currentStage === 'input' && (
+                                <div className="animate-slideUp">
+                                    <div className="bg-slate-900/50 backdrop-blur-xl border border-slate-800 rounded-2xl p-8 shadow-2xl">
+                                        <h2 className="text-2xl font-light text-white mb-4">
+                                            What's your AI project idea?
+                                        </h2>
+                                        <p className="text-slate-400 font-light mb-6">
+                                            Describe your project in a few sentences. Don't worry about being perfect –
+                                            we'll help you refine it.
+                                        </p>
+                                        <textarea
+                                            value={projectIdea}
+                                            onChange={(e) => setProjectIdea(e.target.value)}
+                                            className="w-full h-40 bg-slate-950/50 border border-slate-700 rounded-xl p-4 text-white font-light placeholder-slate-600 focus:outline-none focus:border-cyan-500 transition-colors resize-none"
+                                            placeholder="Example: A tool that helps developers write better documentation by analyzing their code and suggesting improvements..."
+                                        />
+                                        <button
+                                            onClick={handleStartExploration}
+                                            disabled={!projectIdea.trim()}
+                                            className="mt-6 px-8 py-3 bg-gradient-to-r from-cyan-500 to-indigo-500 text-white font-light rounded-xl hover:shadow-lg hover:shadow-cyan-500/50 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 group"
+                                        >
+                                            Begin Exploration
+                                            <Icon component={ArrowRight} className="group-hover:translate-x-1 transition-transform" size={20} />
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Stage: Exploration */}
+                            {currentStage === 'exploration' && (
+                                <div className="animate-slideUp space-y-6">
+                                    {/* Progress Bar */}
+                                    <div className="bg-slate-900/50 backdrop-blur-xl border border-slate-800 rounded-xl p-4">
+                                        <div className="flex justify-between items-center mb-2">
+                                            <span className="text-slate-400 font-light text-sm">
+                                                Question {currentQuestionIndex + 1} of {QUESTIONS.length}
+                                            </span>
+                                            <span className="text-slate-400 font-light text-sm">
+                                                {Math.round(((currentQuestionIndex + 1) / QUESTIONS.length) * 100)}%
+                                            </span>
+                                        </div>
+                                        <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
+                                            <div
+                                                className="h-full bg-gradient-to-r from-cyan-500 to-indigo-500 transition-all duration-500 ease-out"
+                                                style={{ width: `${((currentQuestionIndex + 1) / QUESTIONS.length) * 100}%` }}
+                                            ></div>
+                                        </div>
+                                    </div>
+
+                                    {/* Original Idea Reminder */}
+                                    <div className="bg-slate-900/30 backdrop-blur-xl border border-slate-800/50 rounded-xl p-4">
+                                        <h3 className="text-sm font-light text-slate-400 mb-2">Your Project Idea:</h3>
+                                        <p className="text-white font-light">{projectIdea}</p>
+                                    </div>
+
+                                    {/* Previous Responses */}
+                                    {Object.keys(responses).length > 0 && (
+                                        <div className="bg-slate-900/30 backdrop-blur-xl border border-slate-800/50 rounded-xl p-4 max-h-60 overflow-y-auto">
+                                            <h3 className="text-sm font-light text-slate-400 mb-3">Previous Insights:</h3>
+                                            <div className="space-y-3">
+                                                {Object.entries(responses).map(([qIndex, answer]) => (
+                                                    <div key={qIndex} className="border-l-2 border-cyan-500/30 pl-3">
+                                                        <p className="text-xs text-slate-500 mb-1">
+                                                            Q{parseInt(qIndex) + 1}: {QUESTIONS[qIndex].main}
+                                                        </p>
+                                                        <p className="text-sm text-slate-300 font-light">{answer}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Current Question */}
+                                    <div className="bg-slate-900/50 backdrop-blur-xl border border-slate-800 rounded-2xl p-8 shadow-2xl">
+                                        <div className="mb-6">
+                                            <h2 className="text-2xl font-light text-white mb-3">
+                                                {QUESTIONS[currentQuestionIndex].main}
+                                            </h2>
+                                            <p className="text-slate-400 font-light italic">
+                                                {QUESTIONS[currentQuestionIndex].followUp}
+                                            </p>
+                                        </div>
+                                        <textarea
+                                            value={currentAnswer}
+                                            onChange={(e) => setCurrentAnswer(e.target.value)}
+                                            className="w-full h-48 bg-slate-950/50 border border-slate-700 rounded-xl p-4 text-white font-light placeholder-slate-600 focus:outline-none focus:border-cyan-500 transition-colors resize-none"
+                                            placeholder="Take your time to think deeply about this..."
+                                        />
+                                        <div className="flex justify-between mt-6">
+                                            <button
+                                                onClick={handlePreviousQuestion}
+                                                disabled={currentQuestionIndex === 0}
+                                                className="px-6 py-3 bg-slate-800/50 text-white font-light rounded-xl hover:bg-slate-700/50 transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-2 group"
+                                            >
+                                                <Icon component={ArrowLeft} className="group-hover:-translate-x-1 transition-transform" size={20} />
+                                                Previous
+                                            </button>
+                                            <button
+                                                onClick={handleNextQuestion}
+                                                disabled={!currentAnswer.trim()}
+                                                className="px-6 py-3 bg-gradient-to-r from-cyan-500 to-indigo-500 text-white font-light rounded-xl hover:shadow-lg hover:shadow-cyan-500/50 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 group"
+                                            >
+                                                {currentQuestionIndex < QUESTIONS.length - 1 ? 'Next Question' : 'Define Core Problem'}
+                                                <Icon component={ArrowRight} className="group-hover:translate-x-1 transition-transform" size={20} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Stage: Core Problem */}
+                            {currentStage === 'core' && (
+                                <div className="animate-slideUp space-y-6">
+                                    {/* All Insights Summary */}
+                                    <div className="bg-slate-900/30 backdrop-blur-xl border border-slate-800/50 rounded-xl p-6 max-h-96 overflow-y-auto">
+                                        <h3 className="text-lg font-light text-white mb-4">Your Exploration Journey:</h3>
+                                        <div className="space-y-4">
+                                            <div className="border-l-2 border-indigo-500/50 pl-4">
+                                                <p className="text-xs text-slate-500 mb-1">Original Idea:</p>
+                                                <p className="text-sm text-slate-300 font-light">{projectIdea}</p>
+                                            </div>
+                                            {QUESTIONS.map((question, index) => (
+                                                <div key={index} className="border-l-2 border-cyan-500/30 pl-4">
+                                                    <p className="text-xs text-slate-500 mb-1">
+                                                        Q{index + 1}: {question.main}
+                                                    </p>
+                                                    <p className="text-sm text-slate-300 font-light">
+                                                        {responses[index] || 'No response'}
+                                                    </p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Core Problem Definition */}
+                                    <div className="bg-slate-900/50 backdrop-blur-xl border border-slate-800 rounded-2xl p-8 shadow-2xl">
+                                        <h2 className="text-2xl font-light text-white mb-4">
+                                            Define Your Core Problem
+                                        </h2>
+                                        <p className="text-slate-400 font-light mb-6">
+                                            Based on your reflections, distill the single most important problem
+                                            you're solving. This should be clear, specific, and focused.
+                                        </p>
+                                        <textarea
+                                            value={coreProblem}
+                                            onChange={(e) => setCoreProblem(e.target.value)}
+                                            className="w-full h-40 bg-slate-950/50 border border-slate-700 rounded-xl p-4 text-white font-light placeholder-slate-600 focus:outline-none focus:border-cyan-500 transition-colors resize-none"
+                                            placeholder="The core problem is..."
+                                        />
+                                        <div className="flex justify-between mt-6">
+                                            <button
+                                                onClick={handleBackToExploration}
+                                                className="px-6 py-3 bg-slate-800/50 text-white font-light rounded-xl hover:bg-slate-700/50 transition-all duration-300 flex items-center gap-2 group"
+                                            >
+                                                <Icon component={ArrowLeft} className="group-hover:-translate-x-1 transition-transform" size={20} />
+                                                Back to Questions
+                                            </button>
+                                            <button
+                                                onClick={handleDefineCore}
+                                                disabled={!coreProblem.trim()}
+                                                className="px-6 py-3 bg-gradient-to-r from-cyan-500 to-indigo-500 text-white font-light rounded-xl hover:shadow-lg hover:shadow-cyan-500/50 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 group"
+                                            >
+                                                Organize Tasks
+                                                <Icon component={ArrowRight} className="group-hover:translate-x-1 transition-transform" size={20} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Stage: Organize */}
+                            {currentStage === 'organize' && (
+                                <div className="animate-slideUp space-y-6">
+                                    {/* Core Problem Summary */}
+                                    <div className="bg-gradient-to-br from-cyan-900/20 to-indigo-900/20 backdrop-blur-xl border border-cyan-500/30 rounded-xl p-6">
+                                        <h3 className="text-sm font-light text-cyan-400 mb-2">Your Core Problem:</h3>
+                                        <p className="text-white font-light text-lg">{coreProblem}</p>
+                                    </div>
+
+                                    {/* Todo List */}
+                                    <div className="bg-slate-900/50 backdrop-blur-xl border border-slate-800 rounded-2xl p-8 shadow-2xl">
+                                        <h2 className="text-2xl font-light text-white mb-6">
+                                            Organize Your Next Steps
+                                        </h2>
+
+                                        {/* Add Todo */}
+                                        <div className="flex gap-3 mb-8">
+                                            <input
+                                                type="text"
+                                                value={newTodoText}
+                                                onChange={(e) => setNewTodoText(e.target.value)}
+                                                onKeyPress={(e) => e.key === 'Enter' && addTodo()}
+                                                className="flex-1 bg-slate-950/50 border border-slate-700 rounded-xl px-4 py-3 text-white font-light placeholder-slate-600 focus:outline-none focus:border-cyan-500 transition-colors"
+                                                placeholder="Add a task..."
+                                            />
+                                            <button
+                                                onClick={addTodo}
+                                                disabled={!newTodoText.trim()}
+                                                className="px-6 py-3 bg-gradient-to-r from-cyan-500 to-indigo-500 text-white font-light rounded-xl hover:shadow-lg hover:shadow-cyan-500/50 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                            >
+                                                <Icon component={Plus} size={20} />
+                                                Add
+                                            </button>
+                                        </div>
+
+                                        {/* Active Todos */}
+                                        {activeTodos.length > 0 && (
+                                            <div className="space-y-3 mb-6">
+                                                {activeTodos.map(todo => (
+                                                    <div
+                                                        key={todo.id}
+                                                        className="flex items-center gap-3 bg-slate-950/30 border border-slate-700/50 rounded-xl p-4 hover:border-slate-600 transition-colors group"
+                                                    >
+                                                        <button
+                                                            onClick={() => toggleTodo(todo.id)}
+                                                            className="w-6 h-6 rounded-md border-2 border-slate-600 hover:border-cyan-500 transition-colors flex items-center justify-center flex-shrink-0"
+                                                        >
+                                                        </button>
+                                                        <span className="flex-1 text-white font-light">
+                                                            {todo.text}
+                                                        </span>
+                                                        <button
+                                                            onClick={() => deleteTodo(todo.id)}
+                                                            className="opacity-0 group-hover:opacity-100 transition-opacity text-slate-500 hover:text-red-400"
+                                                        >
+                                                            <Icon component={Trash2} size={18} />
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        {/* Completed Todos */}
+                                        {completedTodos.length > 0 && (
+                                            <div>
+                                                <button
+                                                    onClick={() => setShowCompleted(!showCompleted)}
+                                                    className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors mb-3 font-light"
+                                                >
+                                                    <Icon component={showCompleted ? ChevronUp : ChevronDown} size={20} />
+                                                    Completed ({completedTodos.length})
+                                                </button>
+                                                {showCompleted && (
+                                                    <div className="space-y-3">
+                                                        {completedTodos.map(todo => (
+                                                            <div
+                                                                key={todo.id}
+                                                                className="flex items-center gap-3 bg-slate-950/20 border border-slate-800/30 rounded-xl p-4 group opacity-60"
+                                                            >
+                                                                <button
+                                                                    onClick={() => toggleTodo(todo.id)}
+                                                                    className="w-6 h-6 rounded-md border-2 border-cyan-500 bg-cyan-500/20 hover:bg-cyan-500/30 transition-colors flex items-center justify-center flex-shrink-0"
+                                                                >
+                                                                    <Icon component={Check} className="text-cyan-400" size={16} />
+                                                                </button>
+                                                                <span className="flex-1 text-slate-500 font-light line-through">
+                                                                    {todo.text}
+                                                                </span>
+                                                                <button
+                                                                    onClick={() => deleteTodo(todo.id)}
+                                                                    className="opacity-0 group-hover:opacity-100 transition-opacity text-slate-600 hover:text-red-400"
+                                                                >
+                                                                    <Icon component={Trash2} size={18} />
+                                                                </button>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        {activeTodos.length === 0 && completedTodos.length === 0 && (
+                                            <div className="text-center py-12">
+                                                <Icon component={ListTodo} className="text-slate-700 mx-auto mb-3" size={48} />
+                                                <p className="text-slate-500 font-light">
+                                                    No tasks yet. Add your first task to get started.
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<ProjectClarity />);
+    </script>
+</body>
+</html>
